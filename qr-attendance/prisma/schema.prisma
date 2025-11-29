@@ -1,0 +1,59 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  name           String
+  role           Role      @default(EMPLOYEE)
+  hashedPassword String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  events         Event[]   @relation("EventCreator")
+  checkIns       CheckIn[]
+}
+
+model Event {
+  id           String    @id @default(cuid())
+  name         String
+  description  String?
+  startTime    DateTime
+  endTime      DateTime?
+  qrToken      String    @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  createdById  String
+  createdBy    User      @relation("EventCreator", fields: [createdById], references: [id])
+  checkIns     CheckIn[]
+}
+
+model CheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  eventId   String
+  timestamp DateTime @default(now())
+  status    CheckInStatus @default(PRESENT)
+  device    String?
+  location  String?
+
+  user  User  @relation(fields: [userId], references: [id])
+  event Event @relation(fields: [eventId], references: [id])
+}
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum CheckInStatus {
+  PRESENT
+  LATE
+  REMOTE
+}
